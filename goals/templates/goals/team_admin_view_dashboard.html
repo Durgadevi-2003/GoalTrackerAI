@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+<div class="container mt-4">
+    <h2 class="text-center mb-4">👥 Team Goals Dashboard (Admin View)</h2>
+
+    <!-- Filter Section -->
+    <form method="GET" class="row g-3 mb-4">
+        <div class="col-md-4">
+            <select name="team" class="form-select">
+                <option value="">-- Filter by Team --</option>
+                <option value="Sales">Sales</option>
+                <option value="Service">Service</option>
+                <option value="Marketing">Marketing</option>
+                <option value="Support">Support</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <select name="month" class="form-select">
+                <option value="">-- Filter by Month --</option>
+                {% for month in months %}
+                <option value="{{ month.value }}">{{ month.label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <button type="submit" class="btn btn-primary">🔍 Filter</button>
+        </div>
+    </form>
+
+    <!-- Chart.js Progress Overview -->
+    <div class="card mb-4 shadow-sm">
+        <div class="card-body">
+            <h5 class="card-title">📊 Team Progress Overview</h5>
+            <canvas id="teamChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Team Goals Table -->
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <h5 class="card-title">📋 Goal List</h5>
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Team</th>
+                            <th>Goal Title</th>
+                            <th>Assigned To</th>
+                            <th>Target</th>
+                            <th>Achieved</th>
+                            <th>Progress %</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for goal in team_goals %}
+                        <tr>
+                            <td>{{ goal.team }}</td>
+                            <td>{{ goal.title }}</td>
+                            <td>{{ goal.assigned_to.get_full_name }}</td>
+                            <td>{{ goal.target_value }}</td>
+                            <td>{{ goal.achieved_value }}</td>
+                            <td>{{ goal.progress_percent }}%</td>
+                            <td>
+                                {% if goal.progress_percent == 100 %}
+                                <span class="badge bg-success">✅ Completed</span>
+                                {% elif goal.progress_percent >= 75 %}
+                                <span class="badge bg-warning">⚠️ Nearing</span>
+                                {% else %}
+                                <span class="badge bg-danger">❌ Behind</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center">No goals available</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chart.js Script -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const ctx = document.getElementById('teamChart').getContext('2d');
+    const chart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: [{% for goal in team_goals %}"{{ goal.title }}",{% endfor %}],
+            datasets: [{
+                label: 'Progress %',
+                data: [{% for goal in team_goals %}{{ goal.progress_percent }},{% endfor %}],
+                backgroundColor: 'rgba(255, 99, 132, 0.7)',
+                borderColor: 'rgba(255, 99, 132, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

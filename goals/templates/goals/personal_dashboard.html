@@ -1,0 +1,299 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% load humanize %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="text-center mb-4">🎯 Welcome, {{ user.username }}! Your Goals</h2>
+
+    <!-- Add Goal Button -->
+    <div class="text-end mb-3">
+        <a href="{% url 'add_goal' %}" class="btn btn-success">➕ Add New Goal</a>
+    </div>
+
+    <!-- Live Chart.js Progress -->
+    <div class="card mb-4 shadow-sm">
+        <div class="card-body">
+            <h4 class="card-title">📊 Goal Progress Overview</h4>
+            <canvas id="progressChart"></canvas>
+        </div>
+    </div>
+
+    <!-- FullCalendar Section -->
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <h4 class="card-title">📆 Deadlines Calendar</h4>
+            <div id="calendar"></div>
+        </div>
+    </div>
+
+    <!--Personalized Recommendations-->
+    <div class="mt-5">
+    <h4>🎯 Personalized Recommendations</h4>
+    {% if recommendations %}
+        <ul class="list-group">
+        {% for title in recommendations %}
+            <li class="list-group-item text-primary">💡 {{ title }}</li>
+        {% endfor %}
+        </ul>
+    {% else %}
+        <p class="text-muted">No recommendations yet. Add more goals!</p>
+    {% endif %}
+</div>
+
+    <!-- Goal List -->
+    <div class="mt-5">
+        <h4>Your Goals</h4>
+        <a href="{% url 'export_completed_goals_pdf' %}" class="btn btn-outline-secondary mb-3">
+            📄 Export Completed Goals as PDF
+       </a>
+
+        <ul class="list-group">
+            {% for goal in goals %}
+            {% comment %} <li class="list-group-item d-flex justify-content-between align-items-center"> {% endcomment %}
+            <li class="list-group-item d-flex justify-content-between align-items-center {% if goal.progress_percent == 100 %}bg-success-subtle border-success goal-completed{% endif %}">
+                <div>
+                    {% comment %} <strong>{{ goal.title }}</strong> - {{ goal.progress_percent }}% {% endcomment %}
+                    <strong>
+                    {{ goal.title }}
+                      {% if goal.progress_percent == 100 %}
+                         🏆 <span class="badge bg-success">Completed</span>
+                       {% endif %}
+                      </strong> - {{ goal.progress_percent }}%
+
+                      <!-- ✅ Add Photo Preview Here -->
+                    {% if goal.photo %}
+                     <div class="mt-2">
+                           <img src="{{ goal.photo.url }}" alt="Goal Photo" class="img-thumbnail rounded shadow-sm" width="200">
+                    <div class="btn-group mt-2">
+                       <a href="{{ goal.photo.url }}" class="btn btn-sm btn-info">🖼️ View</a>
+                     <a href="{% url 'delete_goal_photo' goal.id %}" class="btn btn-sm btn-danger">🗑️ Delete</a>
+                     </div>
+                    </div>
+                   {% endif %}
+                   <!-- END Photo -->
+
+                      {% if goal.progress_percent == 100 %}
+                      {% comment %} <div class="mt-2">
+                      <img src="{{ goal.photo.url }}" alt="Goal Photo" class="img-thumbnail" width="150" onclick="triggerSuccess('{{ goal.title }}')">
+                      </div> {% endcomment %}
+                    <div class="gift-box mt-1">
+                    🎁 <span class="message">🎉</span>
+                    </div>
+                    {% endif %}
+                    <!-- 🔮 Prediction Block -->
+                    {% if predictions|get_item:goal.id %}
+                    <br><small class="text-success">
+                    🔮 Predicted Completion by Deadline: {{ predictions|get_item:goal.id }}%
+                     </small>
+                    {% else %}
+                    <br><small class="text-muted">🔮 Not enough data to predict</small>
+                    {% endif %}
+
+                    <br><small class="text-muted">Priority: {{ goal.priority|title }} | Deadline: {{ goal.deadline|date:"M d, Y" }}</small>
+                    <!--  PLACE THIS BLOCK HERE -->
+            {% if goal.tags %}
+                <br><small class="text-info">🏷️ Tags: {{ goal.tags }}</small>
+            {% endif %}
+            <!-- END -->
+             {% comment %} Add a color-coded message {% endcomment %}
+             {% with prediction=predictions|get_item:goal.id %}
+               {% if prediction %}
+                  {% if prediction >= 100 %}
+                <div class="text-success">✅ On track ({{ prediction }}%)</div>
+                {% elif prediction >= 75 %}
+                <div class="text-warning">⚠️ Slight delay ({{ prediction }}%)</div>
+                {% else %}
+                <div class="text-danger">❌ Off track ({{ prediction }}%)</div>
+               {% endif %}
+              {% else %}
+            <div class="text-muted">🔍 Not enough data</div>
+            {% endif %}
+             {% endwith %}
+
+                    {% comment %} Search Input to Dashboard {% endcomment %}
+                    <form method="GET" class="mb-3">
+                    <input type="text" name="tag" class="form-control" placeholder="🔍 Search by tag (e.g. work, fitness)" value="{{ request.GET.tag }}">
+                    </form>
+                </div>
+                <div>
+                    <!---Hide add_progress button once goal reaches 100%-->
+                    {% if goal.progress_percent < 100 %}
+                      <a href="{% url 'add_progress' goal.id %}" class="btn btn-sm btn-primary">+ Progress</a>
+                    {% endif %}
+                    <a href="{% url 'edit_goal' goal.id %}" class="btn btn-sm btn-warning">✏️ Edit</a>
+                    <a href="{% url 'delete_goal' goal.id %}" class="btn btn-sm btn-danger">🗑 Delete</a>
+                    <a href="{% url 'upload_goal_photo' goal.id %}" class="btn btn-sm btn-outline-success mt-1">📷 Upload</a>
+                </div>
+            </li>
+            {% empty %}
+            <li class="list-group-item">You have no goals yet.</li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+ <!-- DAILY MOTIVATIONAL QUOTE BLOCK -->
+<div class="alert alert-info mt-4 d-flex justify-content-between align-items-center">
+  <div>
+    💡 <strong>Motivation:</strong> <span id="quoteText">"{{ quote }}"</span>
+  </div>
+  <div>
+    <button class="btn btn-sm btn-outline-primary me-2" onclick="speakQuote()">🔊 Speak</button>
+    <button class="btn btn-sm btn-outline-secondary" onclick="stopSpeaking()">⏹️ Stop</button>
+  </div>
+</div>
+<!-- Chart.js Script -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const ctx = document.getElementById('progressChart').getContext('2d');
+    const progressChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: [{% for goal in goals %}"{{ goal.title }}",{% endfor %}],
+            datasets: [{
+                label: 'Progress %',
+                data: [{% for goal in goals %}{{ goal.progress_percent }},{% endfor %}],
+                backgroundColor: 'rgba(54, 162, 235, 0.7)',
+                borderColor: 'rgba(54, 162, 235, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            scales: {
+                y: { beginAtZero: true, max: 100 }
+            }
+        }
+    });
+</script>
+
+<!-- FullCalendar Script -->
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const calendarEl = document.getElementById('calendar');
+        const calendar = new FullCalendar.Calendar(calendarEl, {
+            initialView: 'dayGridMonth',
+            events: [
+                {% for goal in goals %}
+                {
+                    title: "{{ goal.title }}",
+                    start: "{{ goal.deadline|date:'Y-m-d' }}",
+                    color: "{% if goal.priority == 'high' %}red{% elif goal.priority == 'medium' %}orange{% else %}green{% endif %}"                   
+                },
+                {% endfor %}
+            ]
+        });
+        calendar.render();
+    });
+</script>
+
+
+<script>
+function openGift(el) {
+  const message = el.querySelector('.message');
+  if (message) {
+    message.classList.remove('hidden');
+    el.classList.remove('bounce');
+    el.innerHTML = "🎉🎯"; // optional: change icon
+  }
+   // 🎉 Trigger confetti burst
+        confetti({
+            particleCount: 100,
+            spread: 70,
+            origin: { y: 0.6 }
+        });
+}
+</script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const completedGoals = document.querySelectorAll('.goal-completed');
+  if (completedGoals.length > 0) {
+    confetti({
+      particleCount: 150,
+      spread: 90,
+      origin: { y: 0.6 }
+    });
+  }
+});
+</script>
+
+<!-- AI Voice Script -->
+<script>
+  let utterance;
+
+  function speakQuote() {
+    const quote = document.getElementById("quoteText").innerText;
+    if ('speechSynthesis' in window) {
+      if (speechSynthesis.speaking) {
+        speechSynthesis.cancel();
+      }
+      utterance = new SpeechSynthesisUtterance(quote);
+      utterance.lang = "en-US";
+      utterance.pitch = 1.1;
+      utterance.rate = 1;
+      speechSynthesis.speak(utterance);
+    }
+  }
+
+  function stopSpeaking() {
+    if ('speechSynthesis' in window && speechSynthesis.speaking) {
+      speechSynthesis.cancel();
+    }
+  }
+
+  // Auto speak when page loads
+  document.addEventListener('DOMContentLoaded', function () {
+    const autoSpeak = true;
+    if (autoSpeak) {
+      speakQuote();
+    }
+  });
+</script>
+
+<script>
+  function triggerSuccess(goalTitle) {
+    if ('speechSynthesis' in window) {
+        // Cancel any existing speech
+        if (speechSynthesis.speaking) {
+            speechSynthesis.cancel();
+        }
+
+        const msg = new SpeechSynthesisUtterance(`🎉 Congratulations! Goal ${goalTitle} has been successfully completed!`);
+        msg.pitch = 1.2;
+        msg.rate = 1;
+        msg.lang = 'en-US';
+
+        // Safe voice setting
+        const voices = speechSynthesis.getVoices();
+        if (voices.length > 0) {
+            msg.voice = voices.find(v => v.lang === 'en-US') || voices[0];
+        }
+
+        speechSynthesis.speak(msg);
+    }
+
+    // Rotate and confetti effect (optional)
+    const photo = document.querySelector(`img[alt="Goal Photo"]`);
+    if (photo) {
+        photo.classList.add("rotate-animation");
+        setTimeout(() => {
+            photo.classList.remove("rotate-animation");
+        }, 1000);
+    }
+
+    confetti({
+        particleCount: 120,
+        spread: 70,
+        origin: { y: 0.6 }
+    });
+}
+
+</script>
+
+ 
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+{% endblock %}

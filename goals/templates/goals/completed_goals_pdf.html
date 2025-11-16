@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body { font-family: sans-serif; }
+        h2 { text-align: center; }
+        .goal {
+            border-bottom: 1px solid #ccc;
+            padding: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h2>🏁 Completed Goals Report</h2>
+    {% for goal in goals %}
+    <div class="goal">
+        <h4>{{ goal.title }} 🏆</h4>
+        <p><strong>Deadline:</strong> {{ goal.deadline }}</p>
+        <p><strong>Tags:</strong> {{ goal.tags }}</p>
+        <p><strong>Priority:</strong> {{ goal.priority|title }}</p>
+        <p><strong>Progress:</strong> {{ goal.progress_percent }}%</p>
+    </div>
+    {% empty %}
+    <p>No completed goals found.</p>
+    {% endfor %}
+</body>
+</html>

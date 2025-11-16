@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container mt-4">
+    <h2 class="text-center mb-4">🙋‍♂️ My Assigned Goals</h2>
+    <a href="{% url 'add_team_goal' %}" class="btn btn-success mb-3">➕ Add My Goal</a>
+
+    {% if goals %}
+    <table class="table table-bordered table-striped">
+        <thead class="table-dark">
+            <tr>
+                <th>Title</th>
+                <th>Team</th>
+                <th>Target</th>
+                <th>Achieved</th>
+                <th>Progress %</th>
+                <th>Month</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for goal in goals %}
+            <tr>
+                <td>{{ goal.title }}</td>
+                <td>{{ goal.team }}</td>
+                <td>{{ goal.target_value }}</td>
+                <td>{{ goal.achieved_value }}</td>
+                <td>{{ goal.progress_percent }}%</td>
+                <td>{{ goal.month|date:"F Y" }}</td>
+                <td>
+                    <a href="{% url 'edit_team_goal' goal.id %}" class="btn btn-warning btn-sm">✏️ Edit</a>
+                    <a href="{% url 'delete_team_goal' goal.id %}" class="btn btn-danger btn-sm">🗑️ Delete</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="text-center">No goals assigned yet.</p>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container mt-4">
+    <h2>📊 Team Goals</h2>
+    <a href="{% url 'add_team_goal' %}" class="btn btn-success mb-3">➕ Add Team Goal</a>
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>Team</th><th>Month</th><th>Collection</th><th>Daily Target</th><th>% Completed</th><th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for goal in team_goals %}
+            <tr>
+                <td>{{ goal.team }}</td>
+                <td>{{ goal.month }}</td>
+                <td>{{ goal.collection }}</td>
+                <td>{{ goal.daily_target }}</td>
+                <td>{{ goal.completion_percentage|floatformat:2 }}%</td>
+                <td><a href="#" class="btn btn-sm btn-warning">Edit</a></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6">No team goals added yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

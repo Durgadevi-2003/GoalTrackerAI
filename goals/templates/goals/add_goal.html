@@ -1,0 +1,151 @@
+{% load widget_tweaks %}
+
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Add Goal</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+  <style>
+    .theme-toggle {
+      position: fixed;
+      top: 1rem;
+      right: 1rem;
+      z-index: 1000;
+    }
+  </style>
+</head>
+<body class="bg-light">
+  <div class="theme-toggle">
+    <button class="btn btn-outline-secondary btn-sm" id="darkModeToggle">🌙 Toggle Dark Mode</button>
+  </div>
+
+  <div class="container mt-5">
+    <h2 class="mb-4">Add a New Goal</h2>
+
+    {% comment %} <form method="POST" class="p-4 rounded bg-white shadow"> {% endcomment %}
+    <form method="POST" enctype="multipart/form-data" class="p-4 rounded bg-white shadow">
+
+      {% csrf_token %}
+      <div class="mb-3">
+        <label for="id_title" class="form-label">Title</label>
+        {{ form.title|add_class:'form-control' }}
+      </div>
+
+      <div class="mb-3">
+        <label for="id_description" class="form-label">Description</label>
+        {{ form.description|add_class:'form-control' }}
+      </div>
+
+      <div class="mb-3">
+        <label for="id_tags" class="form-label">Tags (comma separated)</label>
+        {{ form.tags|add_class:'form-control' }}
+      </div>
+
+      <div class="mb-3">
+        <label for="id_priority" class="form-label">Priority</label>
+        {{ form.priority|add_class:'form-select' }}
+      </div>
+
+      <div class="mb-3">
+        <label for="id_deadline" class="form-label">Deadline</label>
+        {{ form.deadline|add_class:'form-control' }}
+      </div>
+
+      <div class="mb-3">
+        <label for="id_progress_percent" class="form-label">Progress (%)</label>
+        {{ form.progress_percent|add_class:'form-range' }}
+        <div class="text-end small text-muted">Adjust slider from 0% to 100%</div>
+      </div>
+
+      <div class="mb-3">
+        <label for="id_progress_note" class="form-label">Progress Note</label>
+        {{ form.progress_note|add_class:'form-control' }}
+      </div>
+
+        <div class="mb-3">
+          <label for="id_photo" class="form-label">Upload Photo (optional)</label>
+           {{ form.photo|add_class:'form-control' }}
+          </div>
+
+      <!--Voice Command-->
+       <div class="mb-3">
+      <label for="voiceInput" class="form-label">🎤 Voice Command</label>
+      <input type="text" id="voiceInput" class="form-control" placeholder="Say: Add goal complete project by July 20">
+     <button type="button" onclick="startVoiceInput()" class="btn btn-sm btn-outline-primary mt-2">🎙️ Start Voice Input</button>
+     </div>
+      <button type="submit" class="btn btn-primary">Add Goal</button>
+      <a href="/" class="btn btn-secondary">Back to Dashboard</a>
+    </form>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    const toggleBtn = document.getElementById('darkModeToggle');
+    const root = document.documentElement;
+
+    toggleBtn.addEventListener('click', () => {
+      const currentTheme = root.getAttribute('data-bs-theme');
+      const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-bs-theme', newTheme);
+      localStorage.setItem('theme', newTheme);
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const savedTheme = localStorage.getItem('theme');
+      if (savedTheme) {
+        root.setAttribute('data-bs-theme', savedTheme);
+      }
+    });
+  </script>
+  <script>
+function speak(text) {
+  const msg = new SpeechSynthesisUtterance(text);
+  window.speechSynthesis.speak(msg);
+}
+
+function startVoiceInput() {
+  const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+  recognition.lang = 'en-US';
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  speak("Listening... Please state your goal");
+
+  recognition.onresult = function(event) {
+    const speechText = event.results[0][0].transcript;
+    document.getElementById('voiceInput').value = speechText;
+
+    // Extract title and deadline from voice (naive extraction)
+    const match = speechText.match(/add goal (.+) by (.+)/i);
+    if (match) {
+      const title = match[1].trim();
+      const deadline = match[2].trim();
+
+      // Fill form
+      document.getElementById('id_title').value = title;
+
+      // Try to parse date (very simple: e.g., July 20)
+      const parsedDate = new Date(deadline + ' 2025');
+      if (!isNaN(parsedDate)) {
+        const isoDate = parsedDate.toISOString().split('T')[0];
+        document.getElementById('id_deadline').value = isoDate;
+      }
+
+      speak(`Goal "${title}" added with deadline ${deadline}. Submit the form to confirm.`);
+    } else {
+      speak("Sorry, I couldn't understand. Please say like: Add goal buy a bike by July 20.");
+    }
+  };
+
+  recognition.onerror = function(event) {
+    speak("Voice recognition failed. Please try again.");
+  };
+
+  recognition.start();
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container mt-4">
+    <h2>➕ Add Team Goal Progress</h2>
+    <p><strong>Team:</strong> {{ goal.team }}</p>
+    <p><strong>Month:</strong> {{ goal.month }}</p>
+    <p><strong>Current Collection:</strong> ₹{{ goal.collection }}</p>
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="mb-3">
+            <label for="collection">Add Amount Collected (₹):</label>
+            <input type="number" name="collection" step="0.01" class="form-control" required>
+        </div>
+        <div class="mb-3">
+            <label for="notes">Notes (Optional):</label>
+            <textarea name="notes" class="form-control"></textarea>
+        </div>
+        <button type="submit" class="btn btn-success">💾 Update Progress</button>
+        <a href="{% url 'team_member_dashboard' %}" class="btn btn-secondary">↩️ Cancel</a>
+    </form>
+</div>
+{% endblock %}
